@@ -9,17 +9,33 @@ permissions:
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 15
 
     steps:
       - name: Check Xcode environment
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
+          clang --version
+
+      - name: Configure Git HTTPS
+        run: |
+          git config --global \
+            url."https://github.com/".insteadOf \
+            "git@github.com:"
+
+          git config --global --add \
+            url."https://github.com/".insteadOf \
+            "ssh://git@github.com/"
 
       - name: Download source code
         run: |
           git clone --recursive \
             https://github.com/msx98/iOS-App-Dylib-Patches.git source
+
+          cd source
+          git submodule status --recursive
+          git rev-parse HEAD
 
       - name: Build DisableSiriINPreferences
         run: |
