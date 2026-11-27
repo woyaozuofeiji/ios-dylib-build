@@ -1,0 +1,45 @@
+
+name: Build iOS Siri Fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Check Xcode environment
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Download source code
+        run: |
+          git clone --recursive \
+            https://github.com/msx98/iOS-App-Dylib-Patches.git source
+
+      - name: Build DisableSiriINPreferences
+        run: |
+          cd source
+          bash scripts/compile \
+            src/tweaks/telegram/DisableSiriINPreferences.m
+
+      - name: Verify dylib
+        run: |
+          cd source
+          ls -lh build/DisableSiriINPreferences.dylib
+          file build/DisableSiriINPreferences.dylib
+          otool -L build/DisableSiriINPreferences.dylib
+          shasum -a 256 build/DisableSiriINPreferences.dylib
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: DisableSiriINPreferences
+          path: source/build/DisableSiriINPreferences.dylib
+          if-no-files-found: error
+          retention-days: 30
